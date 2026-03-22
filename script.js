@@ -14,6 +14,7 @@ const rings = {
 
 const state = {
   setup: true,
+  finished: false,
   count: 2,
   draft: [
     { name: "Player 1", photo: null },
@@ -30,6 +31,7 @@ const state = {
   minZoom: 1,
   maxZoom: 2.5,
   nextPulse: false,
+  winOrder: 0,
 };
 
 function clamp(n, a, b) {
@@ -107,6 +109,14 @@ function resetBoardZoom() {
   state.panY = 0;
 }
 
+function playerWon(player) {
+  return !!player && player.remaining === 0;
+}
+
+function crownHtml(player) {
+  return playerWon(player) ? `<span class="winner-crown" title="Voittanut">👑</span>` : "";
+}
+
 function startGame() {
   state.players = state.draft.slice(0, state.count).map((p, i) => ({
     id: i + 1,
@@ -114,14 +124,17 @@ function startGame() {
     photo: p.photo,
     remaining: START,
     throws: [],
+    wonAt: null,
   }));
 
   state.current = 0;
   state.turn = [];
   state.turnStart = START;
   state.setup = false;
+  state.finished = false;
   state.activePhotoMenu = null;
   state.nextPulse = false;
+  state.winOrder = 0;
   resetBoardZoom();
   render();
 }
@@ -150,7 +163,7 @@ function addThrow(shot) {
   if (state.turn.length >= 3) return;
 
   const player = currentPlayer();
-  if (!player) return;
+  if (!player || playerWon(player)) return;
 
   const nextRemaining = player.remaining - shot.score;
 
@@ -166,18 +179,32 @@ function addThrow(shot) {
     return;
   }
 
-  state.players = state.players.map((p, i) =>
-    i === state.current
-      ? {
-          ...p,
-          remaining: nextRemaining,
-          throws: [...p.throws, shot],
-        }
-      : p
-  );
+  let justWon = false;
+
+  state.players = state.players.map((p, i) => {
+    if (i !== state.current) return p;
+
+    const updated = {
+      ...p,
+      remaining: nextRemaining,
+      throws: [...p.throws, shot],
+    };
+
+    if (nextRemaining === 0 && p.wonAt === null) {
+      state.winOrder += 1;
+      updated.wonAt = state.winOrder;
+      justWon = true;
+    }
+
+    return updated;
+  });
 
   state.turn = [...state.turn, shot];
   render();
+
+  if (justWon) {
+    // Pelaaja voitti, mutta peli jatkuu kunnes käyttäjä painaa End Game
+  }
 }
 
 function undoThrow() {
@@ -188,10 +215,12 @@ function undoThrow() {
   state.players = state.players.map((p, i) => {
     if (i !== state.current) return p;
 
+    const restoredRemaining = p.remaining + lastShot.score;
     return {
       ...p,
-      remaining: p.remaining + lastShot.score,
+      remaining: restoredRemaining,
       throws: p.throws.slice(0, -1),
+      wonAt: restoredRemaining > 0 ? null : p.wonAt,
     };
   });
 
@@ -215,6 +244,31 @@ function nextPlayer() {
     state.nextPulse = false;
     render();
   }, 260);
+}
+
+function endGame() {
+  if (!state.players.length) return;
+  state.finished = true;
+  render();
+}
+
+function backToGame() {
+  state.finished = false;
+  render();
+}
+
+function rankedPlayers() {
+  return [...state.players].sort((a, b) => {
+    const aWon = playerWon(a);
+    const bWon = playerWon(b);
+
+    if (aWon && bWon) return (a.wonAt ?? 9999) - (b.wonAt ?? 9999);
+    if (aWon) return -1;
+    if (bWon) return 1;
+
+    if (a.remaining !== b.remaining) return a.remaining - b.remaining;
+    return a.name.localeCompare(b.name);
+  });
 }
 
 function avatarHtml(player, index, sizeClass = "large") {
@@ -257,14 +311,14 @@ function renderSetupScreen() {
         <div class="player-row">
           ${photoButtonHtml(player, i)}
           <div class="player-meta">
-            <div class="player-label">Pelaaja ${i + 1}</div>
+            <div class="player-label">Player ${i + 1}</div>
             <input
               class="player-input"
               data-name-input="${i}"
               value="${escapeHtml(player.name)}"
               placeholder="Player ${i + 1}"
             />
-            <div class="player-help">Paina kuvaa vaihtaaksesi sen</div>
+            <div class="player-help">Click the avatar to change it</div>
           </div>
         </div>
       `
@@ -275,7 +329,7 @@ function renderSetupScreen() {
     <div class="setup">
       <div class="setup-inner">
         <h1 class="setup-title">Dartsmaster</h1>
-        <p class="setup-sub">Vihreä teema, iso taulu ja undo käytössä</p>
+        <p class="setup-sub">301 The classic dart game</p>
 
         <div class="counter">
           <button type="button" id="minus-player">−</button>
@@ -287,7 +341,7 @@ function renderSetupScreen() {
           ${playersHtml}
         </div>
 
-        <button class="start-btn" id="start-game">Aloita peli</button>
+        <button class="start-btn" id="start-game">Start Game</button>
       </div>
     </div>
   `;
@@ -373,25 +427,31 @@ function renderPlayScreen() {
 
   const turnText = state.turn.length
     ? state.turn.map((x) => x.label).join(", ")
-    : "Ei vielä heittoja";
+    : playerWon(player)
+      ? "Winner 👑"
+      : "Throw your darts!";
 
   return `
     <div class="play">
       <div class="play-top">
         <div class="top-row">
           <div class="left-actions">
-            <button class="top-btn" id="back-to-setup">Takaisin</button>
+            <button class="top-btn" id="back-to-setup">Back</button>
             <button class="top-btn" id="undo-throw" ${state.turn.length ? "" : "disabled"}>Undo</button>
           </div>
 
           <div class="turn-info">
-            <div class="turn-name">${escapeHtml(player.name)}</div>
+            <div class="turn-name-row">
+              <div class="turn-name">${escapeHtml(player.name)}</div>
+              ${crownHtml(player)}
+            </div>
             <div class="turn-sub">${escapeHtml(turnText)}</div>
             ${throwDotsHtml()}
           </div>
 
           <div class="right-actions">
-            <button class="top-btn" id="next-player">Seuraava</button>
+            <button class="top-btn danger-btn" id="end-game">End Game</button>
+            <button class="top-btn" id="next-player">Next</button>
           </div>
         </div>
       </div>
@@ -410,7 +470,9 @@ function renderPlayScreen() {
 
       <div class="bottom-panel">
         <div class="play-summary">
-          <div class="summary-current">${escapeHtml(player.name)}</div>
+          <div class="summary-current">
+            ${escapeHtml(player.name)} ${playerWon(player) ? "👑" : ""}
+          </div>
 
           <div class="summary-avg">
             AVG
@@ -424,19 +486,65 @@ function renderPlayScreen() {
           </div>
         </div>
 
-        <div class="leader-row active">
+        <div class="leader-row active ${playerWon(player) ? "winner-row" : ""}">
           <div class="leader-left">
             ${avatarHtml(player, state.current, "small")}
             <div>
-              <div class="leader-name">${escapeHtml(player.name)}</div>
+              <div class="leader-name">
+                ${escapeHtml(player.name)} ${playerWon(player) ? "👑" : ""}
+              </div>
               <div class="leader-sub">${escapeHtml(turnText)}</div>
             </div>
           </div>
 
           <div class="leader-score">
-            <div class="label">jäljellä</div>
+            <div class="label">${playerWon(player) ? "Winner" : "Remaining"}</div>
             <div class="value">${player.remaining}</div>
           </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderEndScreen() {
+  const ranking = rankedPlayers();
+
+  const rows = ranking.map((player, i) => `
+    <div class="score-row ${playerWon(player) ? "is-winner" : ""}">
+      <div class="score-left">
+        <div class="score-rank">${i + 1}</div>
+        ${avatarHtml(player, i, "small")}
+        <div class="score-meta">
+          <div class="score-name">
+            ${escapeHtml(player.name)} ${playerWon(player) ? "👑" : ""}
+          </div>
+          <div class="score-sub">
+            AVG ${avg(player.throws)} · Throws ${player.throws.length}
+          </div>
+        </div>
+      </div>
+
+      <div class="score-right">
+        <div class="score-status">${playerWon(player) ? "Winner" : "In Progress"}</div>
+        <div class="score-remaining">${player.remaining}</div>
+      </div>
+    </div>
+  `).join("");
+
+  return `
+    <div class="end-screen">
+      <div class="end-inner">
+        <h1 class="end-title">Leaderboard</h1>
+        <p class="end-sub">Game Results</p>
+
+        <div class="score-list">
+          ${rows}
+        </div>
+
+        <div class="end-actions">
+          <button class="top-btn" id="back-to-game">Back to Game</button>
+          <button class="start-btn" id="new-game">New Game</button>
         </div>
       </div>
     </div>
@@ -509,6 +617,9 @@ function bindEvents() {
   const nextBtn = document.getElementById("next-player");
   const backBtn = document.getElementById("back-to-setup");
   const undoBtn = document.getElementById("undo-throw");
+  const endBtn = document.getElementById("end-game");
+  const backToGameBtn = document.getElementById("back-to-game");
+  const newGameBtn = document.getElementById("new-game");
   const dartboard = document.getElementById("dartboard");
   const zoomShell = document.getElementById("board-zoom-shell");
 
@@ -516,10 +627,21 @@ function bindEvents() {
   if (plusBtn) plusBtn.addEventListener("click", () => setPlayerCount(state.count + 1));
   if (startBtn) startBtn.addEventListener("click", startGame);
   if (nextBtn) nextBtn.addEventListener("click", nextPlayer);
+  if (endBtn) endBtn.addEventListener("click", endGame);
+  if (backToGameBtn) backToGameBtn.addEventListener("click", backToGame);
+
+  if (newGameBtn) {
+    newGameBtn.addEventListener("click", () => {
+      state.setup = true;
+      state.finished = false;
+      render();
+    });
+  }
 
   if (backBtn) {
     backBtn.addEventListener("click", () => {
       state.setup = true;
+      state.finished = false;
       render();
     });
   }
@@ -603,6 +725,9 @@ function bindEvents() {
     dartboard.addEventListener("click", (e) => {
       if (moved) return;
       if (state.turn.length >= 3) return;
+
+      const player = currentPlayer();
+      if (!player || playerWon(player)) return;
 
       const point = getBoardPoint(e, dartboard);
 
@@ -733,7 +858,14 @@ function render() {
   const app = document.getElementById("app");
   if (!app) return;
 
-  app.innerHTML = state.setup ? renderSetupScreen() : renderPlayScreen();
+  if (state.setup) {
+    app.innerHTML = renderSetupScreen();
+  } else if (state.finished) {
+    app.innerHTML = renderEndScreen();
+  } else {
+    app.innerHTML = renderPlayScreen();
+  }
+
   bindEvents();
 }
 

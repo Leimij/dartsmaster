@@ -169,6 +169,7 @@ input {
   color: #ecfdf5;
   font-weight: 700;
   border: 1px solid #22c55e;
+  flex: 0 0 auto;
 }
 
 .avatar.small {
@@ -245,6 +246,12 @@ input {
   gap: 8px;
 }
 
+.right-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .top-btn {
   min-width: 88px;
   height: 42px;
@@ -261,10 +268,26 @@ input {
   cursor: not-allowed;
 }
 
+.danger-btn {
+  background: #a11b1b;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.danger-btn:hover {
+  background: #c62828;
+}
+
 .turn-info {
   text-align: center;
   flex: 1;
   min-width: 0;
+}
+
+.turn-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
 
 .turn-name {
@@ -277,6 +300,12 @@ input {
   margin-top: 2px;
   font-size: 13px;
   color: #86efac;
+}
+
+.winner-crown {
+  font-size: 24px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
 }
 
 .board-wrap {
@@ -333,6 +362,11 @@ input {
 .leader-row.active {
   background: #14532d;
   border-color: #4ade80;
+}
+
+.winner-row {
+  border: 1px solid rgba(255, 215, 0, 0.35);
+  box-shadow: 0 0 0 1px rgba(255, 215, 0, 0.12) inset;
 }
 
 .leader-left {
@@ -458,6 +492,120 @@ input {
   transform: scale(1.08);
 }
 
+/* END SCREEN / PISTETAULUKKO */
+
+.end-screen {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top, rgba(28, 120, 68, 0.18), transparent 35%),
+    linear-gradient(180deg, #03170d 0%, #021109 100%);
+  color: #ecfdf5;
+  padding: 28px 16px 48px;
+}
+
+.end-inner {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.end-title {
+  margin: 0 0 6px;
+  font-size: 34px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.end-sub {
+  margin: 0 0 22px;
+  text-align: center;
+  color: #a7f3d0;
+}
+
+.score-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: rgba(22, 101, 52, 0.32);
+  border: 1px solid rgba(52, 211, 153, 0.15);
+}
+
+.score-row.is-winner {
+  background: linear-gradient(90deg, rgba(120, 90, 0, 0.28), rgba(22, 101, 52, 0.28));
+  border-color: rgba(255, 215, 0, 0.35);
+}
+
+.score-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.score-rank {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  flex: 0 0 auto;
+}
+
+.score-meta {
+  min-width: 0;
+}
+
+.score-name {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.score-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #bbf7d0;
+}
+
+.score-right {
+  text-align: right;
+  flex: 0 0 auto;
+}
+
+.score-status {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #a7f3d0;
+}
+
+.score-remaining {
+  margin-top: 4px;
+  font-size: 34px;
+  font-weight: 900;
+  color: #fff;
+}
+
+.end-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 700px) {
   #dartboard {
     height: calc(100vh - 250px);
@@ -476,5 +624,23 @@ input {
   .leader-score .value {
     font-size: 22px;
   }
-}
 
+  .score-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .score-right {
+    text-align: left;
+  }
+
+  .right-actions {
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .winner-crown {
+    font-size: 20px;
+  }
+}
