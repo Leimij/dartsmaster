@@ -439,16 +439,6 @@ function renderPlayScreen() {
             <button class="top-btn" id="back-to-setup">Back</button>
             <button class="top-btn" id="undo-throw" ${state.turn.length ? "" : "disabled"}>Undo</button>
           </div>
-
-          <div class="turn-info">
-            <div class="turn-name-row">
-              <div class="turn-name">${escapeHtml(player.name)}</div>
-              ${crownHtml(player)}
-            </div>
-            <div class="turn-sub">${escapeHtml(turnText)}</div>
-            ${throwDotsHtml()}
-          </div>
-
           <div class="right-actions">
             <button class="top-btn danger-btn" id="end-game">End Game</button>
             <button class="top-btn" id="next-player">Next</button>
@@ -489,13 +479,17 @@ function renderPlayScreen() {
         <div class="leader-row active ${playerWon(player) ? "winner-row" : ""}">
           <div class="leader-left">
             ${avatarHtml(player, state.current, "small")}
-            <div>
-              <div class="leader-name">
-                ${escapeHtml(player.name)} ${playerWon(player) ? "👑" : ""}
-              </div>
-              <div class="leader-sub">${escapeHtml(turnText)}</div>
+            <div class="turn-info">
+            <div class="turn-name-row">
+              <div class="turn-name">${escapeHtml(player.name)}</div>
+              ${crownHtml(player)}
             </div>
+            <div class="turn-sub">${escapeHtml(turnText)}</div>
+            ${throwDotsHtml()}
           </div>
+          </div>
+
+          
 
           <div class="leader-score">
             <div class="label">${playerWon(player) ? "Winner" : "Remaining"}</div>
