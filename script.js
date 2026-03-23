@@ -94,9 +94,9 @@ function setPlayerCount(n) {
   render();
 }
 
-function patchDraft(index, patch) {
+function patchDraft(index, patch, shouldRender = true) {
   state.draft = state.draft.map((item, i) => (i === index ? { ...item, ...patch } : item));
-  render();
+  if (shouldRender) render();
 }
 
 function setPhoto(index, photo) {
@@ -317,6 +317,7 @@ function renderSetupScreen() {
               data-name-input="${i}"
               value="${escapeHtml(player.name)}"
               placeholder="Player ${i + 1}"
+              maxlength="12"
             />
             <div class="player-help">Click the avatar to change it</div>
           </div>
@@ -650,7 +651,10 @@ function bindEvents() {
   document.querySelectorAll("[data-name-input]").forEach((input) => {
     input.addEventListener("input", (e) => {
       const index = Number(e.target.dataset.nameInput);
-      patchDraft(index, { name: e.target.value });
+
+      const value = e.target.value.slice(0, 12); // 🔥 varmistus
+
+      patchDraft(index, { name: value }, false);
     });
   });
 
